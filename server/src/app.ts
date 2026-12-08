@@ -456,7 +456,15 @@ export function createApp(config?: Config) {
       }
       // Same no-cache policy as the statically-served index.html: SPA deep
       // links must revalidate so a redeploy propagates new asset URLs.
-      res.sendFile(path.join(clientDist, 'index.html'), {
+      // Pass `root` instead of an absolute path. send()'s default
+      // `dotfiles: 'ignore'` scans EVERY segment of the resolved path when
+      // `root` is null — so an install directory containing a dot-segment
+      // (~/.config/..., ~/.local/share/..., ~/.gemini/...) makes every SPA
+      // deep link 404 while `/` still works (express.static only inspects the
+      // request-relative segments). With `root` set, only those are checked.
+      // [local patch — not in upstream v0.16.69]
+      res.sendFile('index.html', {
+        root: clientDist,
         headers: { 'Cache-Control': 'no-cache' },
       });
     });
